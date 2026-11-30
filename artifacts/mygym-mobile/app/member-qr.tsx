@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { MemberProfile, formatMemberApiError } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 export default function MemberQrScreen() {
@@ -14,10 +15,11 @@ export default function MemberQrScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const api = useMemberApi();
+  const { gym } = useMemberGym();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const profileQuery = useQuery({
-    queryKey: ['member', 'me'],
+    queryKey: ['member', gym.id, 'me'],
     queryFn: () => api<MemberProfile>('/member/me'),
   });
   const profile = profileQuery.data;
@@ -49,7 +51,7 @@ export default function MemberQrScreen() {
         >
           <Feather name="x" size={18} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.topLabel, { color: colors.mutedForeground }]}>MYGYM MEMBER PASS</Text>
+        <Text style={[styles.topLabel, { color: colors.mutedForeground }]}>{gym.name.toUpperCase()} MEMBER PASS</Text>
         <View style={styles.topSpacer} />
       </View>
 
@@ -70,12 +72,12 @@ export default function MemberQrScreen() {
             <View style={styles.memberIdentity}>
               <Text style={[styles.memberName, { color: colors.forestText }]}>{profile.fullName}</Text>
               <Text style={[styles.memberPlan, { color: colors.forestCaption }]}>
-                {profile.membership?.planName?.toUpperCase() ?? 'MYGYM MEMBER'} · {profile.memberNumber}
+                {profile.membership?.planName?.toUpperCase() ?? `${gym.name.toUpperCase()} MEMBER`} · {profile.memberNumber}
               </Text>
             </View>
           </View>
 
-          <View style={[styles.qrTile, { backgroundColor: colors.card }]} accessibilityRole="image" accessibilityLabel="Your secure MyGym member QR code">
+          <View style={[styles.qrTile, { backgroundColor: colors.card }]} accessibilityRole="image" accessibilityLabel={`Your secure ${gym.name} member QR code`}>
             <QRCode
               value={profile.qrToken}
               size={194}

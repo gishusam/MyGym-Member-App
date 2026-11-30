@@ -20,6 +20,11 @@ export type MemberProfile = {
   checkInsThisMonth: number;
 };
 
+export type MemberGym = {
+  id: string;
+  name: string;
+};
+
 export type WorkoutExercise = {
   id: string;
   position: number;
@@ -108,6 +113,11 @@ export type EventRegistration = {
 type TokenGetter = () => Promise<string | null>;
 
 const apiBaseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+export function withMemberGym(path: string, gymId: string): string {
+  const separator = path.includes('?') ? '&' : '?';
+  return `${path}${separator}gym=${encodeURIComponent(gymId)}`;
+}
 
 export class MemberApiError extends Error {
   status: number;

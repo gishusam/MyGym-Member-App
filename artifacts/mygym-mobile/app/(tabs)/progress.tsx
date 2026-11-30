@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { formatMemberApiError, MemberProgress } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 type Range = '3M' | '6M' | '1Y';
@@ -48,10 +49,11 @@ export default function ProgressScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const api = useMemberApi();
+  const { gym } = useMemberGym();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const [range, setRange] = useState<Range>('6M');
   const progressQuery = useQuery({
-    queryKey: ['member', 'progress'],
+    queryKey: ['member', gym.id, 'progress'],
     queryFn: () => api<MemberProgress>('/member/progress'),
   });
   const progress = progressQuery.data;
@@ -112,7 +114,7 @@ export default function ProgressScreen() {
             <Text style={[styles.summaryOverline, { color: colors.forestCaption }]}>THIS MONTH</Text>
             <Text style={[styles.summaryTitle, { color: colors.forestText }]}>Keep building your rhythm.</Text>
             <Text style={[styles.summarySub, { color: colors.forestMuted }]}>
-              Counts reflect records in your MyGym account.
+              Counts reflect records in your {gym.name} account.
             </Text>
           </View>
           <View

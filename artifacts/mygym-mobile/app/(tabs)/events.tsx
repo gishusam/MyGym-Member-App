@@ -5,6 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { EventRegistration, formatMemberApiError, MemberEvent } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 function formatDate(value: string, options: Intl.DateTimeFormatOptions) {
@@ -25,10 +26,11 @@ export default function EventsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const api = useMemberApi();
+  const { gym } = useMemberGym();
   const queryClient = useQueryClient();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const eventsQuery = useQuery({
-    queryKey: ['member', 'events'],
+    queryKey: ['member', gym.id, 'events'],
     queryFn: () => api<MemberEvent[]>('/member/events'),
   });
   const registrationMutation = useMutation({
@@ -37,7 +39,7 @@ export default function EventsScreen() {
         method: join ? 'POST' : 'DELETE',
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['member', 'events'] });
+      await queryClient.invalidateQueries({ queryKey: ['member', gym.id, 'events'] });
     },
   });
   const events = eventsQuery.data ?? [];
@@ -69,7 +71,7 @@ export default function EventsScreen() {
         <View style={[styles.featureStamp, { backgroundColor: colors.forestOverlay }]}>
           <Feather name="sunrise" size={17} color={colors.lime} />
         </View>
-        <Text style={[styles.featureKicker, { color: colors.forestCaption }]}>MYGYM FITNESS KE</Text>
+        <Text style={[styles.featureKicker, { color: colors.forestCaption }]}>{gym.name.toUpperCase()}</Text>
         <Text style={[styles.featureTitle, { color: colors.forestText }]}>Move together.</Text>
         <Text style={[styles.featureCopy, { color: colors.forestMuted }]}>
           Your club’s upcoming classes and events.
@@ -93,7 +95,7 @@ export default function EventsScreen() {
           <Feather name="calendar" size={20} color={colors.primary} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Nothing scheduled yet</Text>
           <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
-            Published MyGym events will appear here.
+            Published {gym.name} events will appear here.
           </Text>
         </View>
       ) : (
@@ -118,7 +120,7 @@ export default function EventsScreen() {
                   <Feather name="calendar" size={17} color={colors.primary} />
                 </View>
                 <View style={styles.eventHeading}>
-                  <Text style={[styles.category, { color: colors.primary }]}>MYGYM EVENT</Text>
+                  <Text style={[styles.category, { color: colors.primary }]}>{gym.name.toUpperCase()} EVENT</Text>
                   <Text style={[styles.eventTitle, { color: colors.foreground }]}>{event.name}</Text>
                 </View>
                 <View style={[styles.dayBadge, { backgroundColor: colors.background }]}>

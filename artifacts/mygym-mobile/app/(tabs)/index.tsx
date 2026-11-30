@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { MemberEvent, MemberProfile, MemberProgress, MemberWorkout } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 function dateLabel(value: string, options: Intl.DateTimeFormatOptions) {
@@ -28,21 +29,22 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const api = useMemberApi();
+  const { gym } = useMemberGym();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const profileQuery = useQuery({
-    queryKey: ['member', 'me'],
+    queryKey: ['member', gym.id, 'me'],
     queryFn: () => api<MemberProfile>('/member/me'),
   });
   const progressQuery = useQuery({
-    queryKey: ['member', 'progress'],
+    queryKey: ['member', gym.id, 'progress'],
     queryFn: () => api<MemberProgress>('/member/progress'),
   });
   const workoutsQuery = useQuery({
-    queryKey: ['member', 'workouts'],
+    queryKey: ['member', gym.id, 'workouts'],
     queryFn: () => api<MemberWorkout[]>('/member/workouts'),
   });
   const eventsQuery = useQuery({
-    queryKey: ['member', 'events'],
+    queryKey: ['member', gym.id, 'events'],
     queryFn: () => api<MemberEvent[]>('/member/events'),
   });
   const profile = profileQuery.data;
@@ -98,7 +100,7 @@ export default function HomeScreen() {
         </View>
         <View style={styles.memberStatusCopy}>
           <Text style={[styles.memberStatusName, { color: colors.foreground }]}>
-            {profile?.membership?.planName ?? 'MyGym member'}
+            {profile?.membership?.planName ?? `${gym.name} member`}
           </Text>
           <Text style={[styles.memberStatusMeta, { color: colors.mutedForeground }]}>
             Member since {profile ? dateLabel(profile.registeredAt, { month: 'long', year: 'numeric' }) : '—'}
@@ -121,7 +123,7 @@ export default function HomeScreen() {
         ]}
       >
         <View style={styles.checkinCopy}>
-          <Text style={[styles.checkinOverline, { color: colors.forestCaption }]}>MYGYM MEMBER PASS</Text>
+          <Text style={[styles.checkinOverline, { color: colors.forestCaption }]}>{gym.name.toUpperCase()} MEMBER PASS</Text>
           <Text style={[styles.checkinTitle, { color: colors.forestText }]}>Check in at the front desk</Text>
           <Text style={[styles.checkinSub, { color: colors.forestMuted }]}>Show your secure member QR at reception.</Text>
           <View style={[styles.checkinAction, { backgroundColor: colors.forestMid }]}>
@@ -255,7 +257,7 @@ export default function HomeScreen() {
       <Pressable
         testID="next-event-preview"
         accessibilityRole="button"
-        accessibilityLabel={nextEvent ? `Open Events for ${nextEvent.name}` : 'Open upcoming MyGym events'}
+        accessibilityLabel={nextEvent ? `Open Events for ${nextEvent.name}` : `Open upcoming ${gym.name} events`}
         onPress={() => router.navigate('/events')}
         style={({ pressed }) => [
           styles.nextEventCard,
@@ -265,7 +267,7 @@ export default function HomeScreen() {
         <View style={[styles.nextEventDate, { backgroundColor: colors.accent }]}>
           <Feather name="navigation" size={14} color={colors.accentForeground} />
           <Text style={[styles.nextEventDateText, { color: colors.accentForeground }]}>
-            {nextEvent ? dateLabel(nextEvent.startsAt, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : 'MYGYM'}
+            {nextEvent ? dateLabel(nextEvent.startsAt, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : gym.name.toUpperCase()}
           </Text>
         </View>
         <View style={styles.nextEventCopy}>

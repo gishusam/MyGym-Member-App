@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
 import { formatMemberApiError, MemberWorkout, WorkoutSession } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 type EntryState = {
@@ -43,6 +44,7 @@ export default function WorkoutsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const api = useMemberApi();
+  const { gym } = useMemberGym();
   const queryClient = useQueryClient();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export default function WorkoutsScreen() {
   const currentDate = gymDateKey();
 
   const workoutsQuery = useQuery({
-    queryKey: ['member', 'workouts'],
+    queryKey: ['member', gym.id, 'workouts'],
     queryFn: () => api<MemberWorkout[]>('/member/workouts'),
   });
   const workouts = workoutsQuery.data ?? [];
@@ -93,8 +95,8 @@ export default function WorkoutsScreen() {
       }),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['member', 'workouts'] }),
-        queryClient.invalidateQueries({ queryKey: ['member', 'progress'] }),
+        queryClient.invalidateQueries({ queryKey: ['member', gym.id, 'workouts'] }),
+        queryClient.invalidateQueries({ queryKey: ['member', gym.id, 'progress'] }),
       ]);
     },
   });
@@ -203,9 +205,9 @@ export default function WorkoutsScreen() {
   const saveLabel = workoutsQuery.isPending
     ? 'Loading your trainer-approved plan…'
     : saveMutation.isPending
-      ? 'Saving to your MyGym account…'
+      ? `Saving to your ${gym.name} account…`
       : saveMutation.isSuccess
-        ? 'Saved to your MyGym account'
+        ? `Saved to your ${gym.name} account`
         : error
           ? 'Not saved'
           : 'Your sessions are private to you';

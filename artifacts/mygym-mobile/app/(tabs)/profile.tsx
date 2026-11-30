@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { formatMemberApiError, MemberProfile } from '@/lib/member-api';
+import { useMemberGym } from '@/lib/member-gym-context';
 import { useMemberApi } from '@/lib/useMemberApi';
 
 function formatDate(value: string, options: Intl.DateTimeFormatOptions) {
@@ -27,10 +28,11 @@ export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const api = useMemberApi();
+  const { gym, gymCount, switchGym } = useMemberGym();
   const { signOut } = useAuth();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const profileQuery = useQuery({
-    queryKey: ['member', 'me'],
+    queryKey: ['member', gym.id, 'me'],
     queryFn: () => api<MemberProfile>('/member/me'),
   });
   const profile = profileQuery.data;
@@ -43,7 +45,23 @@ export default function ProfileScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.eyebrow, { color: colors.accentForeground }]}>YOUR MEMBERSHIP</Text>
-      <Text style={[styles.title, { color: colors.foreground }]}>Profile</Text>
+      <View style={styles.profileHeaderRow}>
+        <Text style={[styles.title, { color: colors.foreground }]}>Profile</Text>
+        {gymCount > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={switchGym}
+            style={({ pressed }) => [
+              styles.switchGymButton,
+              { borderColor: colors.border, backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Feather name="repeat" size={13} color={colors.primary} />
+            <Text style={[styles.switchGymText, { color: colors.primary }]}>Switch gym</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Text style={[styles.currentGym, { color: colors.mutedForeground }]}>{gym.name}</Text>
 
       {profile ? (
         <>
@@ -162,6 +180,10 @@ function DetailRow({ label, value, last = false, colors }: {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 22, paddingBottom: 28 },
+  profileHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  currentGym: { fontSize: 11, marginTop: 4 },
+  switchGymButton: { minHeight: 35, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  switchGymText: { fontSize: 10, fontWeight: '700' },
   eyebrow: { fontSize: 10, letterSpacing: 1.5, fontWeight: '700', marginBottom: 8 },
   title: { fontSize: 31, letterSpacing: -1, fontWeight: '700' },
   identityCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 15, marginTop: 22 },
